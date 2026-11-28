@@ -9,6 +9,9 @@ import { DT } from "@/app/components/DT";
 import GuestImportBridge from "../components/GuestImportBridge";
 import Glyph from "@/app/components/Glyph";
 import { Car, Inbox, LayoutGrid, List, Plus, Wallet, Wrench, type LucideIcon } from "lucide-react";
+import ReportIssueCard from "@/app/components/mechanic/ReportIssueCard";
+import { mechanicEnabledFor } from "@/lib/mechanic-launch";
+import { getCredits } from "@/lib/mechanic-credits";
 
 const ASSET_TYPES = [
   { type: "vehicle", label: "Cars", singular: "car", emoji: "🚗" },
@@ -122,6 +125,23 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ f
   const totalReceiptCost = receiptTotals._sum.totalAmount ?? 0;
   const firstName = (session.name || session.email || "there").split(/[\s@]/)[0];
 
+  // Mechanic: "Report an issue" is one of the first things owners see.
+  const mechanicOn = await mechanicEnabledFor(session.userId);
+  const mechanicVehicles = cars
+    .filter((c: any) => (c.assetType || "vehicle") === "vehicle")
+    .map((c: any) => ({ id: c.id, label: [c.year, c.make, c.model].filter(Boolean).join(" ") }));
+  const [openRepairCases, mechanicCredits] = mechanicOn
+    ? await Promise.all([
+        (prisma as any).repairCase.findMany({
+          where: { status: "open", carId: { in: cars.map((c: any) => c.id) } },
+          orderBy: { updatedAt: "desc" },
+          take: 3,
+          select: { id: true, carId: true, title: true, safetyLevel: true },
+        }),
+        getCredits(session.userId),
+      ])
+    : [[], null];
+
   return (
     <div className="min-h-screen pb-24 w-full max-w-full overflow-x-hidden" style={{ background: "var(--background)" }}>
       {/* Header */}
@@ -155,6 +175,9 @@ export default async function Home({ searchParams }: { searchParams: Promise<{ f
       <GuestImportBridge />
 
       <main className={`px-4 sm:px-6 pt-4 max-w-6xl ${currentView === "grid" ? "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4" : "space-y-6"}`}>
+        {mechanicOn && !activeType && (
+          <ReportIssueCard vehicles={mechanicVehicles} openCases={openRepairCases} balance={mechanicCredits?.balance ?? null} />
+        )}
         <section className="col-span-full space-y-3">
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
             <Link href="/receipts" className="col-span-2 lg:col-span-1 rounded-2xl bg-brand p-5 flex flex-col justify-between min-h-[148px] hover:opacity-95 transition-opacity" style={{ color: "#ffffff" }}>
