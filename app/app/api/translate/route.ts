@@ -4,6 +4,7 @@ import { createHash } from "crypto";
 import { randomUUID } from "crypto";
 
 import { callGarageAIText } from "@/lib/ai-provider";
+import { getSession } from "@/lib/session";
 
 const LANG_NAMES: Record<string, string> = {
   es: "Spanish",
@@ -15,7 +16,7 @@ function makeHash(text: string, lang: string) {
   return createHash("sha256").update(`${text}||${lang}`).digest("hex");
 }
 
-async function ollamaTranslate(texts: string[], lang: string): Promise<string[]> {
+async function ollamaTranslate(texts: string[], lang: string, userId: string | null): Promise<string[]> {
   const langName = LANG_NAMES[lang] ?? lang;
   const prompt = `You are a professional translator for a car maintenance mobile app.
 Translate the following JSON array of English strings to ${langName}.
@@ -29,7 +30,7 @@ Rules:
 
 Input: ${JSON.stringify(texts)}`;
 
-  const content = await callGarageAIText({ prompt, temperature: 0.1, maxTokens: 2048, signal: AbortSignal.timeout(60_000) });
+  const content = await callGarageAIText({ feature: "translate", userId, anonKey: "translate", prompt });
 
   // Extract JSON array
   const match = content.match(/```(?:json)?\s*(\[[\s\S]*?\])\s*```/) ||
@@ -65,7 +66,7 @@ export async function POST(req: NextRequest) {
   // Translate uncached texts
   if (uncachedTexts.length > 0) {
     try {
-      const translations = await ollamaTranslate(uncachedTexts, lang);
+      const translations = await ollamaTranslate(uncachedTexts, lang, (await getSession())?.userId ?? null);
       // Store in cache — upsert each (SQLite Prisma doesn't support createMany skipDuplicates)
       await Promise.all(
         uncachedTexts.map((original: string, i: number) =>

@@ -45,7 +45,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   let isAdmin = false;
   let inboxCount = 0;
-  let hasApiKey = false;
+  let aiEnabled = true;
   let userName: string | null = null;
   let userId: string | null = null;
   let vehicles: { id: string; year: number; make: string; model: string; color: string | null; assetType: string }[] = [];
@@ -57,7 +57,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       const [user, cars] = await Promise.all([
         (prisma.user as any).findUnique({
           where: { id: session.userId },
-          select: { role: true, aiApiKey: true, aiModel: true },
+          select: { role: true, aiModel: true },
         }),
         (prisma.car as any).findMany({
           where: { userId: session.userId },
@@ -66,7 +66,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         }),
       ]);
       isAdmin = (user as any)?.role === "admin";
-      hasApiKey = !!(user as any)?.aiApiKey && (user as any)?.aiModel !== "disabled";
+      aiEnabled = (user as any)?.aiModel !== "disabled";
       inboxCount = await prisma.receipt.count({
         where: { userId: session.userId, status: "inbox" },
       });
@@ -104,10 +104,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <AppProviders>
           <GuestProvider>
             <GuestBanner />
-            <AppShell isAdmin={isAdmin} inboxCount={inboxCount} hasApiKey={hasApiKey} userName={userName} userId={userId}>
+            <AppShell isAdmin={isAdmin} inboxCount={inboxCount} userName={userName} userId={userId}>
               {children}
             </AppShell>
-            <AIAssistant />
+            {aiEnabled && <AIAssistant />}
           </GuestProvider>
         </AppProviders>
       </body>

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/session";
-import { callGarageAIJsonObject } from "@/lib/ai-provider";
+import { callGarageAIJsonObject, aiUnavailableResponse } from "@/lib/ai-provider";
 
 // GET — fetch stored specs
 export async function GET(
@@ -89,7 +89,7 @@ Return ONLY valid JSON with exactly these keys (use null if unknown/not applicab
 Be specific and accurate. Include part numbers where known. If a spec varies by sub-trim or engine variant, note both. If VIN-decoded context is provided, prioritize it over generic trim assumptions.`;
 
   try {
-    const data = await callGarageAIJsonObject({ prompt, temperature: 0.1, maxTokens: 2048 });
+    const data = await callGarageAIJsonObject({ feature: "specs", userId: session.userId, prompt });
 
     const specs = await (prisma as any).vehicleSpecs.upsert({
       where: { carId },
@@ -99,6 +99,8 @@ Be specific and accurate. Include part numbers where known. If a spec varies by 
 
     return NextResponse.json({ specs, generated: true });
   } catch (e: any) {
+    const unavailable = aiUnavailableResponse(e);
+    if (unavailable) return unavailable;
     return NextResponse.json({ error: e.message ?? "AI generation failed" }, { status: 500 });
   }
 }

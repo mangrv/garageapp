@@ -2,11 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { normalizeDisplayName } from "@/lib/posts-helpers";
-
-function maskKey(key: string): string {
-  if (key.length <= 8) return "••••••••";
-  return "••••••••••••" + key.slice(-4);
-}
+import { forgetUserAISetting } from "@/lib/ai-provider";
 
 export async function GET() {
   const session = await getSession();
@@ -14,7 +10,7 @@ export async function GET() {
 
   const user = await prisma.user.findUnique({
     where: { id: session.userId },
-    select: { name: true, displayName: true, email: true, aiModel: true, aiApiKey: true } as any,
+    select: { name: true, displayName: true, email: true, aiModel: true } as any,
   }) as any;
 
   if (!user) return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -23,9 +19,7 @@ export async function GET() {
     name: user.name,
     email: user.email,
     displayName: user.displayName ?? null,
-    aiModel: (user.aiModel as string) ?? "default",
-    aiApiKeySet: !!user.aiApiKey,
-    aiApiKeyMasked: user.aiApiKey ? maskKey(user.aiApiKey as string) : null,
+    aiEnabled: (user.aiModel as string) !== "disabled",
   });
 }
 
@@ -37,27 +31,20 @@ export async function PATCH(req: NextRequest) {
 
   const updateData: Record<string, any> = {};
 
-  if (typeof body.aiModel === "string") updateData.aiModel = body.aiModel;
+  // GarageMeet AI is a managed service: users can only turn it on or off.
+  if (typeof body.aiEnabled === "boolean") updateData.aiModel = body.aiEnabled ? "default" : "disabled";
   if (typeof body.displayName !== "undefined") {
     const displayName = normalizeDisplayName(body.displayName);
     if (!displayName.ok) return NextResponse.json({ error: displayName.error }, { status: 400 });
     updateData.displayName = displayName.value;
   }
 
-  // Only update key if explicitly provided (non-null string)
-  if (typeof body.aiApiKey === "string") {
-    updateData.aiApiKey = body.aiApiKey.trim() || null; // empty string = clear key
-  }
-
-  // Clear key explicitly
-  if (body.clearApiKey === true) {
-    updateData.aiApiKey = null;
-  }
 
   await (prisma.user as any).update({
     where: { id: session.userId },
     data: updateData,
   });
+  if ("aiModel" in updateData) forgetUserAISetting(session.userId);
 
   return NextResponse.json({ ok: true });
 }

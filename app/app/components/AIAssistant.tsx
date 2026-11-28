@@ -334,7 +334,11 @@ export default function AIAssistant() {
         }),
       });
 
-      if (!res.ok) throw new Error("API error");
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        // Rate-limit / busy / AI-off messages from the server are written for the user.
+        throw new Error(typeof data?.code === "string" && typeof data?.error === "string" ? data.error : "API error");
+      }
 
       const reader = res.body!.getReader();
       const decoder = new TextDecoder();
@@ -401,11 +405,14 @@ export default function AIAssistant() {
         trackMatomoEvent("AI", "Chat Response", "text-only");
         speak(safeDisplay);
       }
-    } catch {
+    } catch (err: any) {
       trackMatomoEvent("AI", "Chat Error", "request-failed");
+      const content = err?.message && err.message !== "API error" ? err.message : "Sorry, something went wrong. Try again.";
       setMessages((prev) => {
         const updated = [...prev];
-        updated[updated.length - 1] = { role: "assistant", content: "Sorry, something went wrong. Try again." };
+        // Don't overwrite the user's own message when the request failed before a reply started.
+        if (updated[updated.length - 1]?.role === "assistant") updated[updated.length - 1] = { role: "assistant", content };
+        else updated.push({ role: "assistant", content });
         return updated;
       });
     } finally {

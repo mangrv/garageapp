@@ -75,7 +75,7 @@ Special trims, limited editions, aftermarket support, community, resale trends.
 
 Tone: knowledgeable but approachable. No fluff. No ownership commentary. Focus on the vehicle's place in history. ~400–550 words.`;
 
-    const blurb = await callGarageAIText({ prompt, temperature: 0.2, maxTokens: 1536 });
+    const blurb = await callGarageAIText({ feature: "blurb", anonKey: "public-car-page", prompt });
     const now = new Date();
 
     await (prisma as any).vinEnrichment.upsert({

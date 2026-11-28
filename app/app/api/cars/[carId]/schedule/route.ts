@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/session";
 import { randomUUID } from "crypto";
-import { callGarageAIJsonArray } from "@/lib/ai-provider";
+import { callGarageAIJsonArray, aiUnavailableResponse } from "@/lib/ai-provider";
 
 // GET — fetch all schedule items for a car
 export async function GET(
@@ -62,7 +62,7 @@ If an interval doesn't apply (e.g. timing belt on chain engine), skip it or add 
 Return 30-50 items total covering the full factory schedule.`;
 
   try {
-    const aiItems = await callGarageAIJsonArray<any>({ prompt, temperature: 0.1, maxTokens: 4096 });
+    const aiItems = await callGarageAIJsonArray<any>({ feature: "schedule", userId: session.userId, prompt });
 
     // Delete old AI-generated items (keep isCustom = true)
     await (prisma as any).maintenanceScheduleItem.deleteMany({
@@ -92,6 +92,8 @@ Return 30-50 items total covering the full factory schedule.`;
 
     return NextResponse.json({ items: created, generated: true });
   } catch (e: any) {
+    const unavailable = aiUnavailableResponse(e);
+    if (unavailable) return unavailable;
     return NextResponse.json({ error: e.message ?? "AI generation failed" }, { status: 500 });
   }
 }

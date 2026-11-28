@@ -33,13 +33,12 @@ const ADMIN_ITEM: NavItem = { href: "/admin", label: "Admin", labelEs: "Admin", 
 interface Props {
   isAdmin?: boolean;
   inboxCount?: number;
-  hasApiKey?: boolean;
   userName?: string | null;
   userId?: string | null;
   children: React.ReactNode;
 }
 
-export default function AppShell({ isAdmin, inboxCount = 0, hasApiKey = false, userName, userId, children }: Props) {
+export default function AppShell({ isAdmin, inboxCount = 0, userName, userId, children }: Props) {
   const pathname = usePathname();
   const { lang } = useApp();
   const { isGuest } = useGuest();
@@ -88,9 +87,6 @@ export default function AppShell({ isAdmin, inboxCount = 0, hasApiKey = false, u
                 <span className="bg-amber-500 text-on-accent text-[11px] font-semibold rounded-full px-1.5 leading-5 min-w-[20px] text-center tabular">{badge}</span>
               )}
               {badge > 0 && mini && <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-amber-500" />}
-              {!hasApiKey && href === "/settings" && !mini && (
-                <span className="text-[11px] font-semibold text-amber-400">Set up AI</span>
-              )}
             </Link>
           );
         })}

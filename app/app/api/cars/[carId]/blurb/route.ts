@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
-import { callGarageAIText } from "@/lib/ai-provider";
+import { callGarageAIText, aiUnavailableResponse } from "@/lib/ai-provider";
 
 /** GET — return the saved blurb (if any) */
 export async function GET(req: NextRequest, { params }: { params: Promise<{ carId: string }> }) {
@@ -129,7 +129,15 @@ Notably special trims, limited editions, or packages from this year. Aftermarket
 
 Tone: knowledgeable but approachable, like a great Car & Driver feature. No fluff. No ownership commentary (don't mention "your car" or "you"). Focus entirely on the vehicle's place in history and what makes it tick. Aim for ~400–550 words total.`;
 
-  const blurb = await callGarageAIText({ prompt, temperature: 0.2, maxTokens: 1536 });
+  let blurb: string;
+  try {
+    blurb = await callGarageAIText({ feature: "blurb", userId: session.userId, prompt });
+  } catch (e: any) {
+    const unavailable = aiUnavailableResponse(e);
+    if (unavailable) return unavailable;
+    console.error("Blurb error:", e);
+    return NextResponse.json({ error: "AI generation failed" }, { status: 502 });
+  }
   const now = new Date();
 
   // Upsert VinEnrichment with the new blurb

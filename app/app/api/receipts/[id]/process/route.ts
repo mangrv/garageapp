@@ -5,7 +5,7 @@ import { writeFile, unlink } from "fs/promises";
 import { randomUUID } from "crypto";
 import path from "path";
 import { readMedia } from "@/lib/media-storage";
-import { callGarageAIVisionJsonObject } from "@/lib/ai-provider";
+import { callGarageAIVisionJsonObject, AIUnavailableError, aiUnavailableResponse } from "@/lib/ai-provider";
 import { execFile } from "child_process";
 import { promisify } from "util";
 import { trackServerMatomoEvent } from "@/lib/matomo-server";
@@ -209,7 +209,7 @@ ${JSON.stringify(ocrParsed, null, 2)}
 Review the actual receipt image yourself. Use the OCR only as a hint. Correct OCR mistakes, ignore hallucinated OCR lines, and return the final JSON extraction only.`;
 
     try {
-      extracted = await callGarageAIVisionJsonObject<ExtractedReceipt>(reviewPrompt, mediaType, base64Data, { temperature: 0, maxTokens: 1536 });
+      extracted = await callGarageAIVisionJsonObject<ExtractedReceipt>(reviewPrompt, mediaType, base64Data, { feature: "receiptScan", userId: session.userId });
       extractionMethod = "ocr_ai_review";
     } catch (aiErr) {
       console.error("GarageMeet AI receipt image review failed", aiErr);
@@ -217,6 +217,7 @@ Review the actual receipt image yourself. Use the OCR only as a hint. Correct OC
         extracted = ocrParsed;
         extractionMethod = "ocr_fallback";
       } else {
+        if (aiErr instanceof AIUnavailableError) return aiUnavailableResponse(aiErr)!;
         return NextResponse.json({ error: "Receipt scan failed on local GarageMeet AI and OCR was inconclusive" }, { status: 502 });
       }
     }

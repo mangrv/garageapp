@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireSession } from "@/lib/session";
 
-import { callGarageAIText } from "@/lib/ai-provider";
+import { callGarageAIText, aiUnavailableResponse } from "@/lib/ai-provider";
 
 function extractJSON(text: string): unknown[] {
   const codeMatch = text.match(/```(?:json)?\s*(\[[\s\S]*?\])\s*```/);
@@ -115,7 +115,7 @@ JSON array, each object — do NOT include doneAt or doneMileage fields, the app
 {"id":"unique-slug","name":"short name","category":"Engine|Fluids|Brakes|Tires|Electrical|Suspension|Filters|Belts & Hoses","interval":"every X miles","intervalMiles":number_or_null,"dueMileage":number_or_null,"estimatedCostDIY":number,"estimatedCostShop":number,"priority":"overdue|due-now|upcoming|ok","notes":"one sentence specific to this car"}`;
 
   try {
-    const text = await callGarageAIText({ prompt, temperature: 0.1, maxTokens: 4096, signal: AbortSignal.timeout(120_000) });
+    const text = await callGarageAIText({ feature: "forecast", userId: session.userId, prompt });
     const rawItems = extractJSON(text) as Array<{
       id: string; name: string; category: string; interval: string;
       intervalMiles: number | null; dueMileage: number | null;
@@ -149,6 +149,8 @@ JSON array, each object — do NOT include doneAt or doneMileage fields, the app
 
     return NextResponse.json({ items, generatedAt: new Date() });
   } catch (e) {
+    const unavailable = aiUnavailableResponse(e);
+    if (unavailable) return unavailable;
     console.error("Forecast error:", e);
     return NextResponse.json({ error: String(e) }, { status: 500 });
   }

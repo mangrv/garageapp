@@ -16,9 +16,7 @@ interface Props {
   name: string;
   displayName: string;
   email: string;
-  aiModel: string;
-  aiApiKeySet: boolean;
-  aiApiKeyMasked: string | null;
+  aiEnabled: boolean;
 }
 
 // ── Shared styles ─────────────────────────────────────────────────────────────
@@ -29,14 +27,6 @@ const inputCls =
 const sectionCls = "bg-gray-900 border border-gray-800 rounded-2xl overflow-hidden";
 const sectionHeaderCls = "px-5 py-4 border-b border-gray-800";
 const sectionBodyCls = "px-5 py-4 space-y-4";
-
-// ── Model catalog (for custom key users) ─────────────────────────────────────
-
-const CUSTOM_MODELS = [
-  { id: "qwen3.5:27b-q4_K_M", label: "Qwen 3.5 27B", sublabel: "Ollama local · Server default", provider: "ollama" },
-] as const;
-
-type CustomModelId = (typeof CUSTOM_MODELS)[number]["id"];
 
 // ── Section: AI Model ─────────────────────────────────────────────────────────
 
@@ -97,79 +87,30 @@ function AppearanceSection() {
   );
 }
 
-function AIModelSection({
-  initialModel,
-  initialKeySet,
-  initialKeyMasked,
-}: {
-  initialModel: string;
-  initialKeySet: boolean;
-  initialKeyMasked: string | null;
-}) {
-  const usingDefault = initialModel === "default" && !initialKeySet;
-  const [useCustomKey, setUseCustomKey] = useState(initialKeySet || initialModel !== "default");
-  const [selectedModel, setSelectedModel] = useState<CustomModelId>(
-    (CUSTOM_MODELS.find((m) => m.id === initialModel)?.id ?? "qwen3.5:27b-q4_K_M") as CustomModelId
-  );
-  const [apiKeyInput, setApiKeyInput] = useState("");
-  const [keySet, setKeySet] = useState(initialKeySet);
-  const [keyMasked, setKeyMasked] = useState(initialKeyMasked);
+function AISection({ initialEnabled }: { initialEnabled: boolean }) {
+  const { lang } = useApp();
+  const es = lang === "es";
+  const [enabled, setEnabled] = useState(initialEnabled);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ text: string; type: "ok" | "err" } | null>(null);
-  const selectedProvider = CUSTOM_MODELS.find((m) => m.id === selectedModel)?.provider ?? "ollama";
-  const selectedNeedsKey = selectedProvider !== "ollama";
+  const router = useRouter();
 
-  // Auto-detect provider from key prefix
-
-  async function saveCustom() {
-    if (selectedNeedsKey && !keySet && !apiKeyInput.trim()) {
-      setMsg({ text: "Enter your API key first", type: "err" });
-      return;
-    }
+  async function toggle() {
+    const next = !enabled;
     setSaving(true);
     setMsg(null);
     try {
-      const body: Record<string, any> = { aiModel: selectedModel };
-      if (selectedProvider === "ollama") body.clearApiKey = true;
-      else if (apiKeyInput.trim()) body.aiApiKey = apiKeyInput.trim();
       const res = await fetch("/api/settings", {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
+        body: JSON.stringify({ aiEnabled: next }),
       });
-      if (!res.ok) throw new Error("Save failed");
-      if (selectedProvider === "ollama") {
-        setKeySet(false);
-        setKeyMasked(null);
-        setApiKeyInput("");
-      } else if (apiKeyInput.trim()) {
-        setKeySet(true);
-        setKeyMasked("••••••••••••" + apiKeyInput.trim().slice(-4));
-        setApiKeyInput("");
-      }
-      setMsg({ text: selectedProvider === "ollama" ? "Saved — using local Ollama" : "Saved — using your custom key", type: "ok" });
-      setTimeout(() => setMsg(null), 3000);
+      if (!res.ok) throw new Error();
+      setEnabled(next);
+      setMsg({ type: "ok", text: next ? (es ? "IA activada" : "AI turned on") : (es ? "IA desactivada" : "AI turned off") });
+      router.refresh();
     } catch {
-      setMsg({ text: "Failed to save", type: "err" });
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  async function revertToDefault() {
-    setSaving(true);
-    try {
-      await fetch("/api/settings", {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ clearApiKey: true, aiModel: "default" }),
-      });
-      setKeySet(false);
-      setKeyMasked(null);
-      setApiKeyInput("");
-      setUseCustomKey(false);
-      setMsg({ text: "Switched back to GarageMeet AI", type: "ok" });
-      setTimeout(() => setMsg(null), 3000);
+      setMsg({ type: "err", text: es ? "No se pudo guardar" : "Couldn't save" });
     } finally {
       setSaving(false);
     }
@@ -178,151 +119,31 @@ function AIModelSection({
   return (
     <div className={sectionCls}>
       <div className={sectionHeaderCls}>
-        <h2 className="font-semibold text-white text-sm">AI Model</h2>
-        <p className="text-xs text-gray-500 mt-0.5">
-          GarageMeet AI is routed through the server-configured local Ollama provider.
-        </p>
+        <h2 className="font-semibold text-white text-sm">{es ? "IA de GarageMeet" : "GarageMeet AI"}</h2>
       </div>
       <div className={sectionBodyCls}>
-
-        {/* Default tile — always visible */}
-        <div className={`flex items-center gap-3 px-4 py-3.5 rounded-xl border transition-colors ${
-          !useCustomKey
-            ? "bg-amber-500/10 border-amber-500/50"
-            : "bg-gray-800 border-gray-700"
-        }`}>
-          <span className="w-8 h-8 flex-shrink-0 flex items-center justify-center rounded-lg bg-gray-800 border border-gray-700 text-gray-400">
-            <Home size={16} />
-          </span>
-          <div className="flex-1 min-w-0">
-            <div className={`text-sm font-semibold ${!useCustomKey ? "text-amber-400" : "text-gray-300"}`}>
-              GarageMeet AI
-            </div>
-            <div className="text-xs text-gray-500 mt-0.5">Server default · Included · No key needed</div>
-          </div>
-          {!useCustomKey && (
-            <span className="flex items-center gap-1 text-amber-400 text-xs font-semibold flex-shrink-0">
-              <Check size={14} /> Active
-            </span>
-          )}
-          {useCustomKey && (
-            <button
-              onClick={revertToDefault}
-              disabled={saving}
-              className="text-xs text-gray-400 border border-gray-600 px-2.5 py-1.5 rounded-lg hover:bg-gray-700 transition-colors disabled:opacity-40"
-            >
-              Use this
-            </button>
-          )}
-        </div>
-
-        {/* Divider */}
-        <div className="flex items-center gap-3">
-          <div className="flex-1 h-px bg-gray-800" />
-          <span className="text-xs text-gray-600">local provider</span>
-          <div className="flex-1 h-px bg-gray-800" />
-        </div>
-
-        {/* Custom key section */}
-        {!useCustomKey ? (
-          <button
-            onClick={() => setUseCustomKey(true)}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl border border-dashed border-gray-700 text-sm text-gray-400 hover:border-gray-500 hover:text-gray-300 transition-colors"
-          >
-            <Key size={15} className="flex-shrink-0" /> Choose local AI provider
-          </button>
-        ) : (
-          <div className="space-y-3">
-            {/* Key input / status */}
-            <div className="bg-gray-800/60 border border-gray-700 rounded-xl p-4 space-y-3">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <p className="text-xs font-semibold text-gray-300">Your API Key</p>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    Uses server-configured Ollama endpoint
-                  </p>
-                </div>
-                {keySet && (
-                  <button
-                    onClick={revertToDefault}
-                    disabled={saving}
-                    className="text-xs text-red-400 border border-red-700/40 px-2.5 py-1.5 rounded-lg hover:bg-red-900/20 transition-colors disabled:opacity-40 flex-shrink-0"
-                  >
-                    Remove
-                  </button>
-                )}
-              </div>
-              <input
-                type="password"
-                value={apiKeyInput}
-                onChange={(e) => setApiKeyInput(e.target.value)}
-                placeholder="No API key needed"
-                disabled={!selectedNeedsKey}
-                className={`${inputCls} ${!selectedNeedsKey ? "opacity-60" : ""}`}
-                autoComplete="off"
-              />
-              <p className="text-[11px] text-gray-600">
-                <Shield size={12} className="flex-shrink-0 mt-0.5" /> Local OpenAI-compatible endpoint · Server configured
-              </p>
-            </div>
-
-            {/* Model picker */}
-            <div>
-              <p className="text-xs text-gray-400 font-medium mb-2">Model</p>
-              <div className="grid grid-cols-1 gap-2">
-                {CUSTOM_MODELS.map((model) => {
-                  const active = selectedModel === model.id;
-                  return (
-                    <button
-                      key={model.id}
-                      onClick={() => setSelectedModel(model.id as CustomModelId)}
-                      className={`flex items-center gap-3 px-4 py-3 rounded-xl border text-left transition-colors ${
-                        active
-                          ? "bg-amber-500/10 border-amber-500/50 text-white"
-                          : "bg-gray-800 border-gray-700 text-gray-300 hover:border-gray-600"
-                      }`}
-                    >
-                      <span className="w-6 flex-shrink-0 flex items-center justify-center text-gray-400">
-                        <Cpu size={15} />
-                      </span>
-                      <div className="flex-1 min-w-0">
-                        <div className={`text-sm font-semibold ${active ? "text-amber-400" : "text-gray-200"}`}>
-                          {model.label}
-                        </div>
-                        <div className="text-xs text-gray-500">{model.sublabel}</div>
-                      </div>
-                      {active && <Check size={15} className="text-amber-400 flex-shrink-0" />}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Save */}
-            <button
-              onClick={saveCustom}
-              disabled={saving || (selectedNeedsKey && !keySet && !apiKeyInput.trim())}
-              className="w-full py-3 rounded-xl bg-amber-500 text-on-accent font-bold text-sm disabled:opacity-40 active:scale-95 transition-all"
-            >
-              {saving ? "Saving…" : "Save Custom AI Settings"}
-            </button>
-
-            {msg && (
-              <p className={`text-xs text-center ${msg.type === "ok" ? "text-emerald-400" : "text-red-400"}`}>
-                {msg.text}
-              </p>
-            )}
-          </div>
-        )}
-
-        {useCustomKey && (keySet || selectedProvider === "ollama") && !msg && (
-          <div className="flex items-center gap-2 bg-blue-900/20 border border-blue-700/30 rounded-xl px-3 py-2.5">
-            <span className="text-blue-400 text-sm"><Glyph e="🔑" /></span>
-            <p className="text-xs text-blue-300">
-              {selectedProvider === "ollama" ? "Using local Ollama" : "Using your custom key"} · {CUSTOM_MODELS.find(m => m.id === selectedModel)?.label ?? selectedModel}
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <p className="text-sm text-white font-medium">{es ? "Usar funciones de IA" : "Use AI features"}</p>
+            <p className="text-xs text-gray-500 mt-0.5">
+              {es
+                ? "Asistente, escaneo de recibos, pronósticos de mantenimiento y más. La IA corre en los servidores de GarageMeet; no necesitas tu propia clave."
+                : "Assistant, receipt scanning, maintenance forecasts and more. AI runs on GarageMeet's own servers; no API key needed."}
             </p>
           </div>
-        )}
+          <button
+            type="button"
+            role="switch"
+            aria-checked={enabled}
+            aria-label={es ? "Usar funciones de IA" : "Use AI features"}
+            disabled={saving}
+            onClick={toggle}
+            className={`relative w-11 h-6 shrink-0 rounded-full transition-colors disabled:opacity-60 ${enabled ? "bg-amber-500" : "bg-gray-700"}`}
+          >
+            <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-[#ffffff] shadow transition-transform ${enabled ? "translate-x-5" : ""}`} />
+          </button>
+        </div>
+        {msg && <p className={`text-xs ${msg.type === "ok" ? "text-emerald-400" : "text-red-400"}`}>{msg.text}</p>}
       </div>
     </div>
   );
@@ -600,7 +421,7 @@ function PrivacySharingSection() {
 // ── Main Settings Page ────────────────────────────────────────────────────────
 
 export default function SettingsClient({
-  name, displayName, email, aiModel, aiApiKeySet, aiApiKeyMasked,
+  name, displayName, email, aiEnabled,
   username, publicBio, isPublic,
 }: Props & { username: string; publicBio: string; isPublic: boolean }) {
   return (
@@ -629,11 +450,7 @@ export default function SettingsClient({
         <AppearanceSection />
         <DataBackupSection />
         <PrivacySharingSection />
-        <AIModelSection
-          initialModel={aiModel}
-          initialKeySet={aiApiKeySet}
-          initialKeyMasked={aiApiKeyMasked}
-        />
+        <AISection initialEnabled={aiEnabled} />
         <AccountSection name={name} email={email} displayName={displayName} />
       </div>
     </div>

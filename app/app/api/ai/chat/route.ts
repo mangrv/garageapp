@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { trackServerMatomoEvent } from "@/lib/matomo-server";
-import { callGarageAIText, getGarageAIConfig } from "@/lib/ai-provider";
+import { callGarageAIText, getGarageAIConfig, aiUnavailableResponse } from "@/lib/ai-provider";
 
 const BASE_SYSTEM = `You are an AI garage assistant built into a car maintenance management app. You help users plan, build, and modify vehicle maintenance and repair projects.
 
@@ -172,10 +172,11 @@ export async function POST(req: NextRequest) {
     const trimmedMessages = messages.slice(-10);
 
     const text = await callGarageAIText({
+      feature: "assistant",
+      userId: session?.userId,
+      anonKey: "assistant",
       system: systemPrompt,
       messages: trimmedMessages,
-      temperature: 0.3,
-      maxTokens: 8192,
     });
     const { model } = getGarageAIConfig();
 
@@ -191,6 +192,8 @@ export async function POST(req: NextRequest) {
       headers: { "Content-Type": "text/plain; charset=utf-8" },
     });
   } catch (err: any) {
+    const unavailable = aiUnavailableResponse(err);
+    if (unavailable) return unavailable;
     console.error("AI chat error:", err);
     await trackServerMatomoEvent({
       category: "AI API",

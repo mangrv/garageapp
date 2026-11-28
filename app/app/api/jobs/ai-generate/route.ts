@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { trackServerMatomoEvent } from "@/lib/matomo-server";
-import { callGarageAIStream } from "@/lib/ai-provider";
+import { callGarageAIStream, aiUnavailableResponse } from "@/lib/ai-provider";
+import { getSession } from "@/lib/session";
 
 const SYSTEM_PROMPT = `You are a car maintenance AI assistant built into a garage management app called Garage Work Manager. Your SOLE purpose is to help users plan car and vehicle maintenance/repair projects.
 
@@ -87,11 +88,13 @@ export async function POST(req: NextRequest) {
       };
     }
 
+    const session = await getSession();
     const readable = await callGarageAIStream({
+      feature: "jobGenerate",
+      userId: session?.userId,
+      anonKey: "job-generate",
       system: SYSTEM_PROMPT,
       messages: enrichedMessages,
-      temperature: 0.2,
-      maxTokens: 4096,
     });
 
     await trackServerMatomoEvent({ category: "AI API", action: "job_generate_success", name: "stream_opened", path: "/api/jobs/ai-generate" });
@@ -103,6 +106,8 @@ export async function POST(req: NextRequest) {
       },
     });
   } catch (err: any) {
+    const unavailable = aiUnavailableResponse(err);
+    if (unavailable) return unavailable;
     console.error("AI generate error:", err);
     await trackServerMatomoEvent({ category: "AI API", action: "job_generate_error", name: err?.message?.slice?.(0, 120) ?? "unknown", path: "/api/jobs/ai-generate" });
     return NextResponse.json({ error: "AI error" }, { status: 500 });
