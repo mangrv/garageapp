@@ -43,7 +43,7 @@ const W = {
     starting: "Starting…",
     vague: "Can you add a little more? A few words about what you notice and when it happens makes the result much better.",
     anyway: "Analyze anyway",
-    noCredits: "You've used your free checks. Your description was saved as a case, so you won't lose it.",
+    noCredits: "You've used your free checks. More checks are coming soon with GarageMeet Plus. Your description was saved as a case, so you won't lose it.",
     openCase: "Open the saved case",
     readOnly: "You can view this vehicle's repair checks. Only the owner or someone with full access can start a new one.",
     open: "Open cases",
@@ -82,7 +82,7 @@ const W = {
     starting: "Iniciando…",
     vague: "¿Puedes agregar un poco más? Unas palabras sobre lo que notas y cuándo pasa mejoran mucho el resultado.",
     anyway: "Analizar de todos modos",
-    noCredits: "Ya usaste tus revisiones gratis. Tu descripción se guardó como caso, así que no la pierdes.",
+    noCredits: "Ya usaste tus revisiones gratis. Pronto habrá más revisiones con GarageMeet Plus. Tu descripción se guardó como caso, así que no la pierdes.",
     openCase: "Abrir el caso guardado",
     readOnly: "Puedes ver las revisiones de este vehículo. Solo el dueño o alguien con acceso completo puede iniciar una nueva.",
     open: "Casos abiertos",
@@ -104,10 +104,10 @@ function newKey() {
 }
 
 export default function MechanicWorkspace({
-  carId, vehicleLabel, mileage, canManage, supported, initialCredits, cases,
+  carId, vehicleLabel, mileage, canManage, supported, initialCredits, cases, initialDescription = "",
 }: {
   carId: string; vehicleLabel: string; mileage: number | null; canManage: boolean; supported: boolean;
-  initialCredits: Credits; cases: CaseRow[];
+  initialCredits: Credits; cases: CaseRow[]; initialDescription?: string;
 }) {
   const { lang: appLang } = useApp();
   const lang = appLang === "es" ? "es" : "en";
@@ -117,7 +117,7 @@ export default function MechanicWorkspace({
   const [mode, setMode] = useState<"symptom" | "quote">("symptom");
   const [symptoms, setSymptoms] = useState<string[]>([]);
   const [timing, setTiming] = useState<string[]>([]);
-  const [description, setDescription] = useState("");
+  const [description, setDescription] = useState(initialDescription);
   const [codes, setCodes] = useState("");
   const [miles, setMiles] = useState(mileage ? String(mileage) : "");
   const [shopOpen, setShopOpen] = useState(false);

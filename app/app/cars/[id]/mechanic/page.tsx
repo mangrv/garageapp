@@ -7,9 +7,10 @@ import MechanicWorkspace, { type CaseRow } from "./MechanicWorkspace";
 
 export const dynamic = "force-dynamic";
 
-export default async function MechanicPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function MechanicPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ q?: string }> }) {
   const session = await requireSession();
   const { id } = await params;
+  const { q } = await searchParams;
   const access = await carAccess(session.userId, id);
   if (!access) redirect("/dashboard");
   const car = access.car;
@@ -38,6 +39,7 @@ export default async function MechanicPage({ params }: { params: Promise<{ id: s
       supported={car.assetType === "vehicle"}
       initialCredits={credits}
       cases={rows}
+      initialDescription={typeof q === "string" ? q.slice(0, 1500) : ""}
     />
   );
 }

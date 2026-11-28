@@ -3,6 +3,16 @@ import { getSession } from "@/lib/session";
 import { prisma } from "@/lib/prisma";
 import { trackServerMatomoEvent } from "@/lib/matomo-server";
 import { callGarageAIText, getGarageAIConfig, aiUnavailableResponse } from "@/lib/ai-provider";
+import { mechanicEnabledFor } from "@/lib/mechanic-launch";
+
+// Diagnosis and quote checks belong to Mechanic (structured report, safety screen, check allowance).
+const MECHANIC_HANDOFF = `
+━━━ MECHANIC HANDOFF ━━━
+• If the user asks what is wrong with their vehicle (a noise, smell, leak, vibration, warning light, won't start, runs poorly) or whether a repair quote or shop diagnosis is fair: answer in 2-3 short sentences of general guidance only, then end with the exact tag [[MECHANIC]] on its own line. The app turns that tag into a "Start a Mechanic check" button.
+• If it sounds dangerous (brake problems, steering problems, fuel smell, smoke or burning smell, overheating, flashing check-engine light, red oil light), first tell them not to keep driving it and to get it towed or inspected.
+• In those answers never judge whether a quote or price is fair, never give price ranges or cost estimates, and never rank causes: say that a Mechanic check compares the quote with typical parts and labor and checks whether the repair fits the symptoms.
+• Do not use the tag for planning projects, specs, maintenance schedules or how-to questions.`;
+
 
 const BASE_SYSTEM = `You are an AI garage assistant built into a car maintenance management app. You help users plan, build, and modify vehicle maintenance and repair projects.
 
@@ -166,7 +176,7 @@ export async function POST(req: NextRequest) {
     }
 
     const session = await getSession();
-    const systemPrompt = buildContextSystem(context);
+    const systemPrompt = buildContextSystem(context) + ((await mechanicEnabledFor(session?.userId)) ? MECHANIC_HANDOFF : "");
 
     // Cap history to last 10 messages to keep token usage bounded
     const trimmedMessages = messages.slice(-10);

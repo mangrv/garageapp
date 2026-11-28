@@ -10,7 +10,7 @@ import Glyph from "@/app/components/Glyph";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-type Message = { role: "user" | "assistant"; content: string; actionResult?: string };
+type Message = { role: "user" | "assistant"; content: string; actionResult?: string; mechanicQuery?: string };
 
 type ActionResult = { ok: boolean; label?: string; jobId?: string; carId?: string; phasesAdded?: number; tasksAdded?: number };
 
@@ -353,7 +353,7 @@ export default function AIAssistant() {
         fullText += chunk;
         assistantText += chunk;
         // While streaming, hide everything from <ACTION> onward so raw JSON never shows
-        const visibleText = assistantText.replace(/<ACTION>[\s\S]*/g, "").trim();
+        const visibleText = assistantText.replace(/<ACTION>[\s\S]*/g, "").replace(/\[\[[A-Z]*\]?\]?\s*$/, "").trim();
         setMessages((prev) => {
           const updated = [...prev];
           updated[updated.length - 1] = { role: "assistant", content: visibleText || "▋" };
@@ -363,7 +363,8 @@ export default function AIAssistant() {
 
       // Parse and execute any action
       const { display, action, truncated } = parseAction(fullText);
-      const safeDisplay = display.replace(/<ACTION>[\s\S]*/g, "").trim();
+      const wantsMechanic = fullText.includes("[[MECHANIC]]");
+      const safeDisplay = display.replace(/<ACTION>[\s\S]*/g, "").replace(/\[\[MECHANIC\]\]/g, "").trim();
 
       if (action) {
         setMessages((prev) => {
@@ -399,10 +400,15 @@ export default function AIAssistant() {
       } else {
         setMessages((prev) => {
           const updated = [...prev];
-          updated[updated.length - 1] = { role: "assistant", content: safeDisplay };
+          updated[updated.length - 1] = {
+            role: "assistant",
+            content: safeDisplay,
+            // Hand off to Mechanic with the owner's own words pre-filled.
+            ...(wantsMechanic ? { mechanicQuery: [...newMessages].reverse().find((m) => m.role === "user")?.content ?? "" } : {}),
+          };
           return updated;
         });
-        trackMatomoEvent("AI", "Chat Response", "text-only");
+        trackMatomoEvent("AI", "Chat Response", wantsMechanic ? "mechanic-handoff" : "text-only");
         speak(safeDisplay);
       }
     } catch (err: any) {
@@ -524,6 +530,14 @@ export default function AIAssistant() {
                   }`}
                 >
                   {msg.content || <span className="opacity-40 animate-pulse">▋</span>}
+                  {msg.mechanicQuery !== undefined && (
+                    <a
+                      href={carId ? `/cars/${carId}/mechanic?q=${encodeURIComponent(msg.mechanicQuery.slice(0, 1500))}` : "/dashboard"}
+                      onClick={() => trackMatomoEvent("AI", "Mechanic Handoff", carId ? "car" : "dashboard")}
+                      className="mt-2.5 flex items-center justify-center gap-1.5 h-10 rounded-xl bg-amber-500 text-on-accent text-sm font-semibold whitespace-normal">
+                      {lang === "es" ? "Iniciar una revisión de Mecánico →" : "Start a Mechanic check →"}
+                    </a>
+                  )}
                 </div>
               </div>
             ))}
