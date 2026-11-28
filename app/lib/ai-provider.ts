@@ -24,6 +24,8 @@ export type GarageAIOptions = {
   prompt?: string;
   messages?: GarageAIMessage[];
   signal?: AbortSignal;
+  /** Ask the model server for strict JSON output (OpenAI-compatible response_format). */
+  json?: boolean;
 };
 
 // One gate per server process (survives dev hot reloads).
@@ -81,6 +83,7 @@ export async function callGarageAIText(options: GarageAIOptions): Promise<string
         stream: false,
         messages: normalizeMessages(options),
         ...(profile.think ? {} : { reasoning_effort: "none" }),
+        ...(options.json ? { response_format: { type: "json_object" } } : {}),
       }),
       signal,
     });

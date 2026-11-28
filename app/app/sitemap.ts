@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { prisma } from "@/lib/prisma";
+import { mechanicPublic } from "@/lib/mechanic-launch";
 
 const SITE = process.env.NEXT_PUBLIC_BASE_URL || "https://garagemeet.com";
 
@@ -9,6 +10,7 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const pages: MetadataRoute.Sitemap = [
     { url: `${SITE}/`, changeFrequency: "weekly", priority: 1 },
+    ...(mechanicPublic() ? [{ url: `${SITE}/check`, changeFrequency: "monthly" as const, priority: 0.9 }] : []),
     { url: `${SITE}/register`, changeFrequency: "monthly", priority: 0.8 },
     { url: `${SITE}/login`, changeFrequency: "yearly", priority: 0.3 },
   ];

@@ -23,8 +23,10 @@ model User {
   aiConversations AIConversation[]
   receipts     Receipt[]
   attachments  JobAttachment[]
-  aiModel      String  @default("default")
-  aiApiKey     String?
+  aiModel      String  @default("default") // "default" | "disabled" (AI on/off switch)
+  laborRate    Int?    // Mechanic: shop labor rate the owner uses for estimates ($/hr)
+  repairCases  RepairCase[]
+  creditLedger AiCreditLedger[]
   username     String? @unique
   publicBio    String?
   isPublic     Boolean @default(false)
@@ -101,6 +103,7 @@ model Car {
   vehicleEstimate     VehicleEstimate?
   estimateSnapshots   VehicleEstimateSnapshot[]
   vehicleSpecs             VehicleSpecs?
+  repairCases              RepairCase[]
   maintenanceScheduleItems MaintenanceScheduleItem[]
 }
 
@@ -651,4 +654,116 @@ model JobBookmark {
   createdAt DateTime @default(now())
 
   @@unique([jobId, userId])
+}
+
+// ── Mechanic ────────────────────────────────────────────────────────────────
+// A repair case is one problem on one vehicle. Reports are append-only versions
+// (a follow-up never overwrites an earlier report).
+model RepairCase {
+  id              String   @id @default(cuid())
+  carId           String
+  car             Car      @relation(fields: [carId], references: [id], onDelete: Cascade)
+  createdById     String
+  createdBy       User     @relation(fields: [createdById], references: [id])
+  title           String
+  kind            String   @default("symptom")   // symptom | quote
+  status          String   @default("open")     // open | resolved | closed
+  decision        String   @default("undecided") // undecided | diy | shop | second_opinion | monitor
+  lang            String   @default("en")
+  intake          Json                           // description, chips, timing, codes, mileage, shop said
+  safetyLevel     String?                        // latest effective: none | caution | stop | unknown
+  latestReportId  String?
+  jobId           String?  @unique
+  serviceRecordId String?  @unique
+  outcome         Json?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  reports         RepairReport[]
+  quotes          RepairQuote[]
+  notes           RepairNote[]
+
+  @@index([carId, status])
+}
+
+model RepairReport {
+  id             String     @id @default(cuid())
+  caseId         String
+  case           RepairCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  version        Int
+  status         String     @default("queued") // queued | running | done | failed
+  input          Json                          // exact snapshot sent to the model
+  result         Json?                         // normalized report
+  prescreen      String?                       // rule-based safety level at submit
+  requestedById  String
+  model          String?
+  promptVersion  String?
+  error          String?
+  startedAt      DateTime?
+  finishedAt     DateTime?
+  idempotencyKey String     @unique
+  createdAt      DateTime   @default(now())
+
+  @@unique([caseId, version])
+  @@index([status, createdAt])
+}
+
+model RepairQuote {
+  id        String     @id @default(cuid())
+  caseId    String
+  case      RepairCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  shopName  String?
+  quotedAt  DateTime?
+  total     Float?
+  laborRate Float?
+  items     Json?
+  warranty  String?
+  shopSaid  String?
+  filename  String?
+  createdAt DateTime   @default(now())
+}
+
+model RepairNote {
+  id        String     @id @default(cuid())
+  caseId    String
+  case      RepairCase @relation(fields: [caseId], references: [id], onDelete: Cascade)
+  userId    String
+  body      String
+  createdAt DateTime   @default(now())
+}
+
+// Append-only allowance ledger. Grants add checks; reserve/commit/release track
+// each analysis so failures never consume a check. Built to take purchased
+// credits and subscription allowances later without changing how charging works.
+model AiCreditLedger {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  feature    String    @default("mechanic_check")
+  kind       String    // intro_grant | admin_grant | purchase | subscription_period | reserve | commit | release | expire
+  delta      Int       // +grants, -1 reserve, +1 release; commit is 0 (turns a reserve into a charge)
+  sourceType String    // intro | admin | report | product | subscription
+  sourceId   String
+  note       String?
+  createdById String?
+  expiresAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@unique([sourceType, sourceId, kind])
+  @@index([userId, feature])
+}
+
+// Commercial catalog (prices are data, not code). Not sold yet; read by /check and admin.
+model Product {
+  id             String   @id @default(cuid())
+  sku            String   @unique
+  name           String
+  kind           String   // subscription | credit_pack | single
+  priceCents     Int
+  currency       String   @default("usd")
+  interval       String?  // month | year (subscriptions)
+  checksIncluded Int      @default(0)
+  active         Boolean  @default(false)
+  sortOrder      Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 }

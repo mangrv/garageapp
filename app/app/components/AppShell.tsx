@@ -50,7 +50,8 @@ export default function AppShell({ isAdmin, inboxCount = 0, userName, userId, ch
   useEffect(() => { setMobileOpen(false); }, [pathname]);
 
   const HIDE_ON = ["/login", "/register", "/guest", "/share", "/u/"];
-  const hide = pathname === "/" || HIDE_ON.some(p => pathname.startsWith(p));
+  // /check is a public product page: signed-out visitors get the public layout, not the app shell.
+  const hide = pathname === "/" || HIDE_ON.some(p => pathname.startsWith(p)) || (pathname.startsWith("/check") && !userId);
 
   const isActive = (href: string) => {
     const base = href.split("?")[0];

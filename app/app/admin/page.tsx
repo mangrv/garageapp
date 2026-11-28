@@ -3,6 +3,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Glyph from "@/app/components/Glyph";
+import MechanicCreditsAdmin from "./MechanicCreditsAdmin";
 
 type Invite = {
   id: string;
@@ -268,6 +269,7 @@ export default function AdminPage() {
           </div>
         ))}
       </div>
+      <MechanicCreditsAdmin />
     </div>
   );
 }

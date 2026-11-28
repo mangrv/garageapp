@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import { requireSession } from "@/lib/session";
+import { mechanicEnabledFor } from "@/lib/mechanic-launch";
 import { getCarAccessLevel } from "@/lib/sharedAccess";
 import CarDetailClient from "./CarDetailClient";
 
@@ -255,6 +256,7 @@ export default async function CarPage({ params }: { params: Promise<{ id: string
         serviceRecordId: w.receipt.serviceRecordId,
       }))}
       accessLevel={accessLevel}
+      showMechanic={await mechanicEnabledFor(session.userId)}
       enrichment={enrichmentData}
       vehicleEstimate={estimateData}
       estimateSnapshots={estimateSnapshots.map((s: any) => ({

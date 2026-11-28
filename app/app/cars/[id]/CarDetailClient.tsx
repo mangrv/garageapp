@@ -90,7 +90,7 @@ type WarrantyItem = {
 };
 
 export default function CarDetailClient({
-  car, photos, projects, recentService, stats, mileageLogs, costData, documents, warranties, accessLevel,
+  car, photos, projects, recentService, stats, mileageLogs, costData, documents, warranties, accessLevel, showMechanic = false,
   enrichment, vehicleEstimate, estimateSnapshots, marketLow, marketHigh, isPublic: initialIsPublic, publicNotes: initialPublicNotes,
   vehicleBlurb, vehicleBlurbGeneratedAt,
 }: {
@@ -109,6 +109,7 @@ export default function CarDetailClient({
   documents: CarDoc[];
   warranties: WarrantyItem[];
   accessLevel?: "view" | "full" | "none";
+  showMechanic?: boolean;
   isPublic?: boolean;
   publicNotes?: string;
   vehicleBlurb?: string | null;
@@ -625,6 +626,19 @@ export default function CarDetailClient({
               )}
             </div>
           </section>
+        )}
+
+        {/* Mechanic entry → /mechanic */}
+        {showMechanic && car.assetType === "vehicle" && (
+          <Link href={`/cars/${car.id}/mechanic`} className="block bg-gray-900 border border-gray-800 hover:border-gray-700 rounded-2xl p-4 transition-colors group">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <div className="text-xs text-gray-500 uppercase tracking-wide font-semibold mb-1">{lang === "es" ? "Mecánico" : "Mechanic"}</div>
+                <div className="text-sm font-semibold text-white">{lang === "es" ? "¿Algo raro? Revisa qué puede ser y cuánto debería costar" : "Something wrong? See what it might be and what it should cost"}</div>
+              </div>
+              <span className="text-gray-600 group-hover:text-gray-400 text-sm">→</span>
+            </div>
+          </Link>
         )}
 
         {/* Warranty summary card → /warranty */}

@@ -314,6 +314,7 @@ export const translations = {
     assetType: "Asset type",
     navSpecs: "Specs",
     navSchedule: "Schedule",
+    navMechanic: "Mechanic",
   },
   es: {
     // ── WARRANTY ──────────────────────────────────────────────────────────
@@ -629,6 +630,7 @@ export const translations = {
     assetType: "Tipo de activo",
     navSpecs: "Especificaciones",
     navSchedule: "Mantenimiento",
+    navMechanic: "Mecánico",
   },
 } as const;
 

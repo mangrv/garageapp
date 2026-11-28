@@ -6,6 +6,9 @@ import FeatureGrid from "./components/public/FeatureGrid";
 import AboutSection from "./components/public/AboutSection";
 import CTASection from "./components/public/CTASection";
 import Glyph from "@/app/components/Glyph";
+import Link from "next/link";
+import { mechanicPublic } from "@/lib/mechanic-launch";
+import { Stethoscope, ArrowRight } from "lucide-react";
 
 const FEATURES = [
   { icon: "🚗", title: "Garage inventory", desc: "Cars, trucks, bikes, mowers, trailers and equipment in one place, with specs, photos and documents." },
@@ -13,6 +16,7 @@ const FEATURES = [
   { icon: "🛠️", title: "Service history", desc: "Log maintenance by date, mileage, shop and cost, with the receipt attached, so the full story stays findable." },
   { icon: "📷", title: "Receipt scanning", desc: "Snap a receipt and AI reads the details, then file it to the right vehicle, job or service record." },
   { icon: "🛡️", title: "Warranty tracking", desc: "Keep warranty dates next to the parts and services they cover, with reminders before they run out." },
+  { icon: "🩺", title: "Mechanic", desc: "Describe a symptom or a repair quote and get likely causes, fair prices, DIY difficulty and questions for your shop." },
   { icon: "🌐", title: "Share on your terms", desc: "Post the builds you are proud of with clear audience controls. Everything else stays private." },
 ];
 
@@ -34,11 +38,30 @@ const STEPS = [
 export default async function LandingPage() {
   const session = await getSession();
   const signedIn = !!session;
+  const showMechanic = mechanicPublic();
+  const features = showMechanic ? FEATURES : FEATURES.filter((f) => f.title !== "Mechanic");
 
   return (
     <div className="min-h-screen bg-gray-950 text-white overflow-x-hidden">
       <PublicHeader signedIn={signedIn} />
       <HeroSection signedIn={signedIn} />
+
+      {showMechanic && (
+      <section className="px-4 sm:px-5 pt-6">
+          <div className="max-w-6xl mx-auto bg-gray-900 border border-gray-700/70 rounded-[28px] shadow-card px-6 sm:px-10 py-8 flex flex-col md:flex-row md:items-center gap-6">
+            <span className="w-14 h-14 rounded-2xl bg-amber-900 text-amber-500 flex items-center justify-center shrink-0"><Stethoscope size={28} /></span>
+            <div className="flex-1 space-y-1.5">
+              <h2 className="text-2xl font-bold">Weird noise? Big repair quote?</h2>
+              <p className="text-[15px] text-gray-500 leading-relaxed max-w-2xl">
+                GarageMeet Mechanic explains what's likely wrong, what parts and labor usually cost, and whether it's a job you could do yourself, before you approve the repair.
+              </p>
+            </div>
+            <Link href="/check" className="h-12 inline-flex items-center justify-center gap-2 rounded-full px-7 text-base font-semibold bg-amber-500 text-on-accent hover:bg-amber-600 transition-colors shrink-0">
+              See how it works <ArrowRight size={18} />
+            </Link>
+          </div>
+        </section>
+      )}
 
       <section className="px-5 py-10">
         <div className="max-w-5xl mx-auto">
@@ -53,7 +76,7 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      <FeatureGrid title="Everything your garage needs" subtitle="Useful records first. Community when you choose it." features={FEATURES} />
+      <FeatureGrid title="Everything your garage needs" subtitle="Useful records first. Community when you choose it." features={features} />
 
       <section className="px-5 py-16">
         <div className="max-w-5xl mx-auto">

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Logo from "@/app/components/brand/Logo";
+import { mechanicPublic } from "@/lib/mechanic-launch";
 
 export default function PublicFooter() {
   return (
@@ -9,9 +10,10 @@ export default function PublicFooter() {
         <nav aria-label="Footer" className="flex gap-6">
           <Link href="/login" className="hover:text-white">Sign in</Link>
           <Link href="/register" className="hover:text-white">Create account</Link>
+          {mechanicPublic() && <Link href="/check" className="hover:text-white">Mechanic</Link>}
           <Link href="/guest" className="hover:text-white">Try as guest</Link>
         </nav>
-        <p>© {new Date().getFullYear()} GarageMeet<span aria-hidden="true"> · </span>Built by <a href="https://iglesiastech.com/" data-company-credit className="hover:text-white">Iglesias Tech LLC</a></p>
+        <p>© {new Date().getFullYear()} GarageMeet</p>
       </div>
     </footer>
   );

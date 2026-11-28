@@ -3,6 +3,7 @@ import { requireSession } from "@/lib/session";
 import { redirect } from "next/navigation";
 import CarSectionNav from "./CarSectionNav";
 import { getCarAccessLevel } from "@/lib/sharedAccess";
+import { mechanicEnabledFor } from "@/lib/mechanic-launch";
 
 export default async function CarLayout({
   children,
@@ -37,7 +38,7 @@ export default async function CarLayout({
   return (
     <div className="flex flex-col min-h-full">
       {/* Sticky section nav — visible on all car sub-pages */}
-      <CarSectionNav carId={id} carName={carName} />
+      <CarSectionNav carId={id} carName={carName} showMechanic={await mechanicEnabledFor(session.userId)} />
       <div className="flex-1">
         {children}
       </div>

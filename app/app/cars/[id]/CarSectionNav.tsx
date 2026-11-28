@@ -2,17 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Car, Wrench, FileText, Shield, Image, DollarSign, BarChart2, ChevronLeft, Settings2, CalendarClock } from "lucide-react";
+import { Car, Wrench, FileText, Shield, Image, DollarSign, BarChart2, ChevronLeft, Settings2, CalendarClock, Stethoscope } from "lucide-react";
 import { useApp } from "@/app/providers/AppProviders";
 import { useT } from "@/app/hooks/useT";
 
-export default function CarSectionNav({ carId, carName }: { carId: string; carName: string }) {
+export default function CarSectionNav({ carId, carName, showMechanic = false }: { carId: string; carName: string; showMechanic?: boolean }) {
   const pathname = usePathname();
   const { lang } = useApp();
   const t = useT();
 
-  const SECTIONS = [
+  const ALL_SECTIONS = [
     { key: "overview",  labelKey: "navOverview", href: `/cars/${carId}`,                 Icon: Car },
+    { key: "mechanic",  labelKey: "navMechanic", href: `/cars/${carId}/mechanic`,        Icon: Stethoscope },
     { key: "jobs",      labelKey: "navJobs",     href: `/cars/${carId}/jobs`,             Icon: Wrench },
     { key: "service",   labelKey: "navService",  href: `/cars/${carId}/service-history`,  Icon: FileText },
     { key: "warranty",  labelKey: "navWarranty", href: `/cars/${carId}/warranty`,         Icon: Shield },
@@ -23,6 +24,8 @@ export default function CarSectionNav({ carId, carName }: { carId: string; carNa
     { key: "specs",     labelKey: "navSpecs",     href: `/cars/${carId}/specs`,             Icon: Settings2 },
     { key: "schedule",  labelKey: "navSchedule",  href: `/cars/${carId}/schedule`,           Icon: CalendarClock },
   ];
+
+  const SECTIONS = ALL_SECTIONS.filter((s) => s.key !== "mechanic" || showMechanic);
 
   const isActive = (key: string, href: string) => {
     if (key === "overview") return pathname === `/cars/${carId}` || pathname === `/cars/${carId}/edit`;

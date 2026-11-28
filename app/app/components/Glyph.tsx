@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import {
-  AlarmClock, Waves, ArrowDown, ArrowRight, Ban, Banknote, Bell, Bike, Bookmark, Bot, Calendar, CalendarDays, Camera, Car, CarFront, Check, CircleCheck, CircleX, ClipboardList, Construction, Disc3, Droplet, Droplets, Eye, FileText, Flag, Folder, FolderOpen, Globe, Hammer, Handshake, Hash, Hourglass, House, Image, Inbox, KeyRound, Landmark, Lightbulb, Link, Loader, Lock, LockKeyhole, Mail, MapPin, Maximize, Menu, MessageCircle, Mic, Moon, Motorbike, NotebookPen, Nut, OctagonX, Package, Palette, Paperclip, Pencil, Plus, Printer, Receipt, RefreshCw, Repeat, Ruler, Satellite, Save, Scale, ScrollText, Search, Settings, ShieldCheck, ShoppingCart, Smile, Sparkle, Sparkles, Star, Store, Sun, Timer, Toolbox, Tractor, Trash2, TriangleAlert, Truck, Upload, User, Users, Wallet, Wrench, X, Zap,
+  AlarmClock, Waves, ArrowDown, ArrowRight, Ban, Banknote, Bell, Bike, Bookmark, Bot, Calendar, CalendarDays, Camera, Car, CarFront, Check, CircleCheck, CircleX, ClipboardList, Construction, Disc3, Droplet, Droplets, Eye, FileText, Flag, Folder, FolderOpen, Globe, Hammer, Handshake, Hash, Hourglass, House, Image, Inbox, KeyRound, Landmark, Lightbulb, Link, Loader, Lock, LockKeyhole, Mail, MapPin, Maximize, Menu, MessageCircle, Mic, Moon, Motorbike, NotebookPen, Nut, OctagonX, Package, Palette, Paperclip, Pencil, Plus, Printer, Receipt, RefreshCw, Repeat, Ruler, Satellite, Save, Scale, ScrollText, Search, Settings, ShieldCheck, ShoppingCart, Smile, Stethoscope, Sparkle, Sparkles, Star, Store, Sun, Timer, Toolbox, Tractor, Trash2, TriangleAlert, Truck, Upload, User, Users, Wallet, Wrench, X, Zap,
 } from "lucide-react";
 
 /** Maps the emoji used across the UI to line icons, so markup can keep a single symbol per concept. */
@@ -26,6 +26,7 @@ const ICONS: Record<string, LucideIcon> = {
   "🧾": Receipt,
   "🔍": Search,
   "🛡": ShieldCheck,
+  "🩺": Stethoscope,
   "🔒": Lock,
   "🤖": Bot,
   "⭐": Star,

@@ -13,7 +13,8 @@ export type AIFeature =
   | "specs"         // vehicle specs lookup
   | "blurb"         // vehicle history blurb (also generated once for public car pages)
   | "translate"     // UI/content translation (cached)
-  | "receiptScan";  // receipt image reading
+  | "receiptScan"   // receipt image reading
+  | "mechanic";     // Mechanic repair check (also limited by the Mechanic credit ledger)
 
 export type AIProfile = {
   maxTokens: number;
@@ -48,6 +49,7 @@ export const DEFAULT_PROFILES: Record<AIFeature, AIProfile> = {
   blurb:       { maxTokens: 2048, temperature: 0.2, think: false, timeoutMs: 85_000, perHour: 10 },
   translate:   { maxTokens: 2048, temperature: 0.1, think: false, timeoutMs: 60_000, perHour: 60 },
   receiptScan: { maxTokens: 4096, temperature: 0,   think: true,  timeoutMs: 85_000, perHour: 20 },
+  mechanic:    { maxTokens: 4000, temperature: 0.2, think: false, timeoutMs: 85_000, perHour: 20 },
 };
 
 export const DEFAULT_GLOBAL: AIGlobalLimits = {
